@@ -130,7 +130,7 @@ class HololiveBotUI(tk.Tk):
         )
         with contextlib.suppress(Exception):
             log_file = auto_bot.APP_DIR / "log.txt"
-            start_time_str = time.strftime("%Y-%m-%d %H:%M:%S")
+            start_time_str = auto_bot.format_session_timestamp()
             if log_file.exists() and log_file.stat().st_size > 0:
                 with open(log_file, "a", encoding="utf-8", errors="replace") as f:
                     f.write(f"\n=== UI Session Resumed: {start_time_str} ===\n")
@@ -4484,7 +4484,7 @@ class HololiveBotUI(tk.Tk):
         debug_file = auto_bot.DEBUG_LOG_FILE
         if not debug_file.exists():
             debug_file.write_text(
-                f"=== Hololive Dreams Debug Log ({time.strftime('%Y-%m-%d %H:%M:%S')}) ===\n",
+                f"=== Hololive Dreams Debug Log ({auto_bot.format_session_timestamp()}) ===\n",
                 encoding="utf-8",
             )
         self._safe_open_path(debug_file)

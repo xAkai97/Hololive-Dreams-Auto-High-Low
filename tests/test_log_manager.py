@@ -138,6 +138,36 @@ class TestLogManager(unittest.TestCase):
         archived_logs_after = list(self.logs_dir.glob("log_*.txt"))
         self.assertEqual(len(archived_logs_after), 2)
 
+    def test_jst_session_headers_and_local_archive_dates(self):
+        trivial = (
+            "=== UI Session Started: 2026-11-10 15:01:00 (JST: 2026-11-11 05:01:00) ===\n"
+            "=== UI Session Resumed: 2026-11-10 15:05:00 (JST: 2026-11-11 05:05:00) ===\n"
+        )
+        self.assertTrue(is_trivial_log_content(trivial))
+
+        log_file = self.app_dir / "log.txt"
+        log_file.write_text(
+            "=== UI Session Started: 2026-11-10 15:01:00 (JST: 2026-11-11 05:01:00) ===\nHand dealt!\n",
+            encoding="utf-8",
+        )
+        debug_file = self.app_dir / "debug_log.txt"
+        debug_file.write_text(
+            "=== Hololive Dreams Debug Log (2026-11-10 15:01:00 (JST: 2026-11-11 05:01:00)) ===\n[2026-11-10 15:01:00] Trace\n",
+            encoding="utf-8",
+        )
+
+        # Even if get_game_date returns JST date (2026-11-11 vs 2026-11-12), archive filenames keep local date (2026-11-10)
+        with (
+            patch.object(
+                auto_bot, "get_game_date", side_effect=["2026-11-11", "2026-11-12", "2026-11-11", "2026-11-12"]
+            ),
+            patch.object(auto_bot, "load_config", return_value={"coins": 0, "target_limit": 20000}),
+        ):
+            rotate_previous_log(force=False)
+
+        self.assertTrue((self.logs_dir / "log_2026-11-10.txt").exists())
+        self.assertTrue((self.logs_dir / "debug_log_2026-11-10.txt").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

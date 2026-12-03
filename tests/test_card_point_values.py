@@ -80,25 +80,34 @@ class TestGameDateReset(unittest.TestCase):
             self.skipTest("auto_bot dependencies not installed")
         import datetime
 
-        from auto_bot import get_game_date
+        from auto_bot import format_session_timestamp, get_game_date
 
-        # EDT (Daylight Saving Time, UTC-4)
-        # 15:59:59 EDT -> belongs to previous game day
+        # Summer EDT (UTC-4): 20:00 UTC == 16:00 EDT == 05:00 JST next day
+        # 19:59:59 UTC (15:59:59 EDT / 04:59:59 JST) -> belongs to 2026-10-03 JST game day
         t1 = datetime.datetime(2026, 10, 3, 19, 59, 59, tzinfo=datetime.UTC)
-        self.assertEqual(get_game_date(t1), "2026-10-02")
+        self.assertEqual(get_game_date(t1), "2026-10-03")
 
-        # 16:00:00 EDT -> new day starts at 4:00 PM EST
+        # 20:00:00 UTC (16:00:00 EDT / 05:00:00 JST) -> new JST game day 2026-10-04
         t2 = datetime.datetime(2026, 10, 3, 20, 0, 0, tzinfo=datetime.UTC)
-        self.assertEqual(get_game_date(t2), "2026-10-03")
+        self.assertEqual(get_game_date(t2), "2026-10-04")
 
-        # EST (Standard Time, UTC-5)
-        # 15:59:59 EST -> belongs to previous game day
-        t3 = datetime.datetime(2026, 1, 15, 20, 59, 59, tzinfo=datetime.UTC)
-        self.assertEqual(get_game_date(t3), "2026-01-14")
+        # Winter EST (UTC-5): 20:00 UTC == 15:00 EST == 05:00 JST next day (DST-independent)
+        # 19:59:59 UTC (14:59:59 EST / 04:59:59 JST) -> belongs to 2026-01-15 JST game day
+        t3 = datetime.datetime(2026, 1, 15, 19, 59, 59, tzinfo=datetime.UTC)
+        self.assertEqual(get_game_date(t3), "2026-01-15")
 
-        # 16:00:00 EST -> new day starts
-        t4 = datetime.datetime(2026, 1, 15, 21, 0, 0, tzinfo=datetime.UTC)
-        self.assertEqual(get_game_date(t4), "2026-01-15")
+        # 20:00:00 UTC (15:00:00 EST / 05:00:00 JST) -> new JST game day 2026-01-16
+        t4 = datetime.datetime(2026, 1, 15, 20, 0, 0, tzinfo=datetime.UTC)
+        self.assertEqual(get_game_date(t4), "2026-01-16")
+
+        # Explicit 3:00 PM EST (-05:00) boundary check
+        est = datetime.timezone(datetime.timedelta(hours=-5))
+        t5 = datetime.datetime(2026, 12, 2, 15, 0, 0, tzinfo=est)
+        self.assertEqual(get_game_date(t5), "2026-12-03")
+
+        # Session header formats local time alongside JST reference
+        formatted = format_session_timestamp(t5)
+        self.assertEqual(formatted, "2026-12-02 15:00:00 (JST: 2026-12-03 05:00:00)")
 
     def test_auto_play_loop_start_bet_date_handling(self):
         import contextlib
