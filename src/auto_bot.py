@@ -150,28 +150,30 @@ _config_mtime: float = -1.0
 _debug_logging_enabled: bool | None = None
 
 
+JST = datetime.timezone(datetime.timedelta(hours=9))
+DAILY_RESET_HOUR_JST = 5  # 05:00 JST == 20:00 UTC (3:00 PM EST / 4:00 PM EDT)
+
+
 def get_game_date(dt_utc: datetime.datetime | None = None) -> str:
-    """Calculate the game day string (YYYY-MM-DD), resetting daily at 16:00 US Eastern Time (4:00 PM EST/EDT)."""
+    """Calculate the game day string (YYYY-MM-DD) in JST, resetting daily at 05:00 JST (20:00 UTC)."""
     if dt_utc is None:
         dt_utc = datetime.datetime.now(datetime.UTC)
     elif dt_utc.tzinfo is None:
         dt_utc = dt_utc.replace(tzinfo=datetime.UTC)
 
-    year = dt_utc.year
-    march_1 = datetime.datetime(year, 3, 1, tzinfo=datetime.UTC)
-    dst_start = datetime.datetime(year, 3, 1 + (6 - march_1.weekday()) % 7 + 7, 7, 0, tzinfo=datetime.UTC)
-    nov_1 = datetime.datetime(year, 11, 1, tzinfo=datetime.UTC)
-    dst_end = datetime.datetime(year, 11, 1 + (6 - nov_1.weekday()) % 7, 6, 0, tzinfo=datetime.UTC)
-
-    tz_eastern = datetime.timezone(datetime.timedelta(hours=-4 if dst_start <= dt_utc < dst_end else -5))
-    eastern_dt = dt_utc.astimezone(tz_eastern)
-
-    if eastern_dt.hour < 16:
-        game_dt = eastern_dt - datetime.timedelta(days=1)
-    else:
-        game_dt = eastern_dt
-
+    jst_dt = dt_utc.astimezone(JST)
+    game_dt = jst_dt - datetime.timedelta(hours=DAILY_RESET_HOUR_JST)
     return game_dt.strftime("%Y-%m-%d")
+
+
+def format_session_timestamp(dt_local: datetime.datetime | None = None) -> str:
+    """Format local timestamp with JST reference for log headers."""
+    if dt_local is None:
+        dt_local = datetime.datetime.now().astimezone()
+    elif dt_local.tzinfo is None:
+        dt_local = dt_local.astimezone()
+    jst_dt = dt_local.astimezone(JST)
+    return f"{dt_local.strftime('%Y-%m-%d %H:%M:%S')} (JST: {jst_dt.strftime('%Y-%m-%d %H:%M:%S')})"
 
 
 def log_debug(msg: str):
@@ -186,8 +188,11 @@ def log_debug(msg: str):
             if not _debug_logging_enabled:
                 return
         DEBUG_LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        write_header = not DEBUG_LOG_FILE.exists() or DEBUG_LOG_FILE.stat().st_size == 0
         ts = time.strftime("%Y-%m-%d %H:%M:%S")
         with open(DEBUG_LOG_FILE, "a", encoding="utf-8", errors="replace") as f:
+            if write_header:
+                f.write(f"=== Hololive Dreams Debug Log ({format_session_timestamp()}) ===\n")
             f.write(f"[{ts}] {msg}\n")
     except OSError:
         pass
@@ -1616,7 +1621,7 @@ def handle_start_bet(ctx: BotSessionState, img: np.ndarray, win_left: int, win_t
         save_daily_data(0, 0, rounds=0)
         if ctx.on_stats_update:
             ctx.on_stats_update(0, 0, 0)
-        print(f"\n[Daily Reset] 4:00 PM EST rollover reached ({new_date}). Counters reset to 0.\n")
+        print(f"\n[Daily Reset] 05:00 JST (20:00 UTC) rollover reached ({new_date}). Counters reset to 0.\n")
 
     if ctx.scan_mode:
         time.sleep(0.05)

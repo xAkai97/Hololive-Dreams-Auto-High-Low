@@ -113,7 +113,7 @@ def clean_old_logs(max_days: int = 14, max_size_mb: int = 20, lang: str = "en") 
 
 
 def rotate_previous_log(max_days: int = 14, max_size_mb: int = 20, lang: str = "en", force: bool = False):
-    """Archive previous log.txt to logs/ if daily cap was reached or date rolled over past 4:00 PM EST."""
+    """Archive previous log.txt to logs/ if daily cap was reached or date rolled over past 05:00 JST (20:00 UTC)."""
     try:
         log_file = auto_bot.APP_DIR / "log.txt"
         if log_file.exists() and log_file.stat().st_size > 0:
@@ -129,6 +129,7 @@ def rotate_previous_log(max_days: int = 14, max_size_mb: int = 20, lang: str = "
                     content,
                 )
                 if m:
+                    local_log_date = m.group(1)
                     try:
                         session_dt = datetime.datetime.strptime(
                             f"{m.group(1)} {m.group(2)}:{m.group(3)}:{m.group(4)}",
@@ -144,13 +145,14 @@ def rotate_previous_log(max_days: int = 14, max_size_mb: int = 20, lang: str = "
                     target = auto_bot.cfg_get_int(config, "target_limit", 20000)
                     is_same_day_in_progress = log_game_date == current_date and coins < target
                 else:
+                    local_log_date = None
                     log_game_date = None
                     is_same_day_in_progress = False
 
                 if force or not is_same_day_in_progress:
                     auto_bot.LOGS_DIR.mkdir(parents=True, exist_ok=True)
                     mtime = log_file.stat().st_mtime
-                    archive_date = log_game_date or time.strftime("%Y-%m-%d", time.localtime(mtime))
+                    archive_date = local_log_date or time.strftime("%Y-%m-%d", time.localtime(mtime))
                     target_file = auto_bot.LOGS_DIR / f"log_{archive_date}.txt"
 
                     counter = 1
@@ -169,14 +171,21 @@ def rotate_previous_log(max_days: int = 14, max_size_mb: int = 20, lang: str = "
                 except OSError as err:
                     auto_bot.log_debug(f"[LogRotate] Failed to delete trivial debug_log.txt: {err}")
             else:
-                m = re.search(r"=== Hololive Dreams Debug Log \((.*?)\) ===", debug_content)
+                m = re.search(
+                    r"=== Hololive Dreams Debug Log \((\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})(?:\s*\(JST:[^)]*\))?\) ===",
+                    debug_content,
+                )
                 if m:
+                    local_debug_date = m.group(1)
                     try:
-                        session_dt = datetime.datetime.strptime(m.group(1).strip(), "%Y-%m-%d %H:%M:%S").astimezone()
+                        session_dt = datetime.datetime.strptime(
+                            f"{m.group(1)} {m.group(2)}", "%Y-%m-%d %H:%M:%S"
+                        ).astimezone()
                         log_game_date = auto_bot.get_game_date(session_dt.astimezone(datetime.UTC))
                     except (ValueError, OSError):
                         log_game_date = None
                 else:
+                    local_debug_date = None
                     log_game_date = None
 
                 current_date = auto_bot.get_game_date()
@@ -188,7 +197,7 @@ def rotate_previous_log(max_days: int = 14, max_size_mb: int = 20, lang: str = "
                 if force or not is_same_day_in_progress:
                     auto_bot.LOGS_DIR.mkdir(parents=True, exist_ok=True)
                     mtime = debug_file.stat().st_mtime
-                    archive_date = log_game_date or time.strftime("%Y-%m-%d", time.localtime(mtime))
+                    archive_date = local_debug_date or time.strftime("%Y-%m-%d", time.localtime(mtime))
                     target_debug = auto_bot.LOGS_DIR / f"debug_log_{archive_date}.txt"
                     counter = 1
                     while target_debug.exists():

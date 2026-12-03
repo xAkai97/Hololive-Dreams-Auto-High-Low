@@ -32,7 +32,7 @@ An advanced automated assistant, card-counting engine, and simulation suite for 
 - **Unified Start & Stop Control + Live Adaptive Intercept**: Two-column action button row (`▶ START BOT` and `👁 OBSERVER MODE`) with dynamic state updates, plus a live `⚡ Intercept: Adaptive` button to gracefully switch from 14k hunting to Adaptive Sprint mid-session.
 - **Multilingual Fonts & Dynamic Scaling**: Locale-aware typography adaptation (Chinese, Japanese, English) with manual font overrides and dynamic UI font scale slider (80% to 130%).
 - **Integrated Help & Documentation**: Instant access to verified game rules, paytables, cap overflow guides, online GitHub documentation, and local Markdown references directly from the Help menu.
-- **Automated Daily Rollover**: Synchronized with the 4:00 PM EST daily reset cycle to seamlessly reset session counters and data without manual intervention.
+- **Automated Daily Rollover**: Synchronized with the 05:00 JST / 20:00 UTC daily reset cycle (3:00 PM EST / 4:00 PM EDT, DST-independent) to seamlessly reset session counters and data without manual intervention.
 - **Interactive Tooltips**: Built-in hover tooltips explaining every setting and modifier in natural, accessible language across English, Simplified Chinese, Traditional Chinese, and Japanese.
 - **Custom Backgrounds**: Drop any `.png`, `.jpg`, or `.webp` into `backgrounds/`. The bot auto-detects them and lets you cycle through them directly from the UI.
 - **Profit & Loss Tracking**: Tracks failed runs and ticket fees (50 coins/entry), calculating net profit in real time.
